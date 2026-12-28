@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Command OS" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="apple-touch-icon" href="./icon-192.png" />
+  <title>Command OS Live</title>
+  <style>
+    :root {
+      --bg: #F6F7F9;
+      --surface: #FFFFFF;
+      --border: #E5E7EB;
+      --text: #111827;
+      --muted: #6B7280;
+      --accent: #2563EB;
+      --amber: #D97706;
+      --amber-bg: #FEF3C7;
+      --green: #059669;
+      --green-bg: #D1FAE5;
+      --slate-bg: #F3F4F6;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; }
+    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 32px; }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
+    .tabs { display: flex; gap: 6px; background: var(--slate-bg); padding: 4px; border-radius: 10px; }
+    .tab {
+      border: none; background: transparent; padding: 7px 14px; border-radius: 8px;
+      font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
+    }
+    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+    .actions { display: flex; gap: 8px; align-items: center; }
+    .btn {
+      border: 1px solid var(--border); background: var(--surface); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+    .meta { font-size: 12px; color: var(--muted); }
+
+    .board {
+      display: grid; gap: 16px; padding: 20px;
+      grid-template-columns: repeat(4, minmax(260px, 1fr));
+      overflow-x: auto;
+    }
+    @media (max-width: 960px) { .board { grid-template-columns: repeat(2, minmax(260px, 1fr)); } }
+    @media (max-width: 600px) { .board { grid-template-columns: 1fr; } }
+
+    .col {
+      background: #EEF0F4; border-radius: var(--radius); padding: 12px;
+      display: flex; flex-direction: column; gap: 10px; min-height: 70vh;
+    }
+    .col-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 4px 4px 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
+    }
+    .count { background: var(--surface); color: var(--text); padding: 2px 8px; border-radius: 99px; font-size: 12px; }
+
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
+    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
+    .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--slate-bg); color: var(--muted); }
+    .badge.wall { background: var(--amber-bg); color: var(--amber); }
+    .badge.done { background: var(--green-bg); color: var(--green); }
+    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 8px; border-top: 1px solid #F3F4F6; }
+    select.status-pick {
+      font-size: 12px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
+    }
+
+    /* Setup Modal */
+    .modal-bg {
+      position: fixed; inset: 0; background: rgba(17,24,39,0.45);
+      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
+    }
+    .modal-bg.open { display: flex; }
+    .modal {
+      background: var(--surface); border-radius: 14px; padding: 22px; width: 100%; max-width: 440px;
+      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.18);
+    }
+    .modal input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand"><span class="dot"></span> Command OS Live</div>
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-tab="jobs">Job Search OS</button>
+      <button class="tab" data-tab="ops">04 Master Ops</button>
+      <button class="tab" data-tab="desk">Desk Batch</button>
+    </div>
+    <div class="actions">
+      <span class="meta" id="syncTime">Not synced</span>
+      <button class="btn" id="refreshBtn">Refresh</button>
+      <button class="btn" id="configBtn">Connect</button>
+    </div>
+  </header>
+
+  <main class="board" id="board"></main>
+
+  <div class="modal-bg" id="modal">
+    <div class="modal">
+      <h3>Connect Live Google Sheets API</h3>
+      <p class="card-sub">Saved locally on this device only (never stored in GitHub).</p>
+      <input id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+      <input id="apiTokenInput" type="password" placeholder="Your API_TOKEN passphrase" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" id="closeModal">Cancel</button>
+        <button class="btn primary" id="saveConfig">Save &amp; Sync</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+
+    const COLUMNS = [
+      { id: 'ready',     label: 'Ready / Queue' },
+      { id: 'desk',      label: 'Desk Batch / Human Walls' },
+      { id: 'submitted', label: 'Submitted' },
+      { id: 'closed',    label: 'Closed' }
+    ];
+
+    let state = { tab: 'jobs', jobs: [], ops: [] };
+
+    function classifyColumn(statusRaw) {
+      const s = String(statusRaw || '').toLowerCase();
+      if (s.includes('submit') || s.includes('done') || s.includes('sent')) return 'submitted';
+      if (s.includes('close') || s.includes('reject') || s.includes('archive')) return 'closed';
+      if (s.includes('desk') || s.includes('park') || s.includes('block') || s.includes('wait') || s.includes('wall') || s.includes('gate') || s.includes('hold')) return 'desk';
+      return 'ready';
+    }
+
+    function getStatusField(item) {
+      return Object.keys(item).find(k => k.toLowerCase() === 'status') || 'Status';
+    }
+
+    function getTitle(item) {
+      return item.Company || item.Role || item.Item || item.Task || item.Title || ('Row ' + item._row);
+    }
+
+    function getSubtitle(item) {
+      const parts = [item.Role, item.Next_Step, item['Next Step'], item.Notes, item.Domain, item.Due_Date].filter(Boolean);
+      return parts.slice(0, 2).join(' · ');
+    }
+
+    function esc(v) {
+      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    }
+
+    function getConfig() {
+      return {
+        url: localStorage.getItem('cos_api_url') || '',
+        token: localStorage.getItem('cos_api_token') || ''
+      };
+    }
+
+    function currentItems() {
+      if (state.tab === 'desk') {
+        return state.jobs.concat(state.ops).filter(it => classifyColumn(it[getStatusField(it)]) === 'desk');
+      }
+      return state[state.tab] || [];
+    }
+
+    function statusOptions(items, current) {
+      const seen = [];
+      items.forEach(it => {
+        const v = String(it[getStatusField(it)] || '');
+        if (v && !seen.includes(v)) seen.push(v);
+      });
+      if (current && !seen.includes(current)) seen.unshift(current);
+      return seen;
+    }
+
+    function render() {
+      const board = document.getElementById('board');
+      const items = currentItems();
+      const cols = state.tab === 'desk' ? COLUMNS.filter(c => c.id === 'desk') : COLUMNS;
+      board.innerHTML = cols.map(col => {
+        const colItems = items.filter(it => classifyColumn(it[getStatusField(it)]) === col.id);
+        const cards = colItems.map(it => {
+          const sf = getStatusField(it);
+          const status = String(it[sf] || '');
+          const opts = statusOptions(items, status).map(o =>
+            '<option value="' + esc(o) + '"' + (o === status ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
+          const badgeCls = col.id === 'desk' ? 'badge wall' : (col.id === 'submitted' || col.id === 'closed') ? 'badge done' : 'badge';
+          return '<div class="card">' +
+            '<div class="card-title">' + esc(getTitle(it)) + '</div>' +
+            (getSubtitle(it) ? '<div class="card-sub">' + esc(getSubtitle(it)) + '</div>' : '') +
+            '<div class="badges"><span class="' + badgeCls + '">' + esc(status || 'No status') + '</span>' +
+            '<span class="badge">' + esc(it._source === 'jobs' ? 'Job Search OS' : 'Master Ops') + '</span></div>' +
+            '<div class="card-footer"><span class="meta">Row ' + it._row + '</span>' +
+            '<select class="status-pick" data-source="' + esc(it._source) + '" data-row="' + it._row + '" data-field="' + esc(sf) + '">' + opts + '</select></div>' +
+            '</div>';
+        }).join('');
+        return '<section class="col"><div class="col-head"><span>' + esc(col.label) + '</span>' +
+          '<span class="count">' + colItems.length + '</span></div>' + cards + '</section>';
+      }).join('');
+
+      board.querySelectorAll('select.status-pick').forEach(sel => {
+        sel.addEventListener('change', () => postUpdate(sel));
+      });
+    }
+
+    async function postUpdate(sel) {
+      const cfg = getConfig();
+      if (!cfg.url || !cfg.token) { openModal(); return; }
+      const body = {
+        token: cfg.token,
+        source: sel.dataset.source,
+        row: Number(sel.dataset.row),
+        columnName: sel.dataset.field,
+        newValue: sel.value
+      };
+      sel.disabled = true;
+      try {
+        const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(body) });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Update failed');
+        await sync();
+      } catch (err) {
+        alert('Update failed: ' + err.message);
+        render();
+      } finally {
+        sel.disabled = false;
+      }
+    }
+
+    async function sync() {
+      const cfg = getConfig();
+      const el = document.getElementById('syncTime');
+      if (!cfg.url || !cfg.token) { el.textContent = 'Not connected'; render(); return; }
+      el.textContent = 'Syncing...';
+      try {
+        const res = await fetch(cfg.url + '?token=' + encodeURIComponent(cfg.token));
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || 'Sync failed');
+        state.jobs = data.jobs || [];
+        state.ops = data.ops || [];
+        el.textContent = 'Synced ' + new Date(data.updatedAt || Date.now()).toLocaleTimeString();
+      } catch (err) {
+        el.textContent = 'Sync failed: ' + err.message;
+      }
+      render();
+    }
+
+    function openModal() {
+      const cfg = getConfig();
+      document.getElementById('apiUrlInput').value = cfg.url;
+      document.getElementById('apiTokenInput').value = cfg.token;
+      document.getElementById('modal').classList.add('open');
+    }
+    function closeModal() { document.getElementById('modal').classList.remove('open'); }
+
+    document.getElementById('tabs').addEventListener('click', e => {
+      const btn = e.target.closest('.tab');
+      if (!btn) return;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === btn));
+      state.tab = btn.dataset.tab;
+      render();
+    });
+    document.getElementById('refreshBtn').addEventListener('click', sync);
+    document.getElementById('configBtn').addEventListener('click', openModal);
+    document.getElementById('closeModal').addEventListener('click', closeModal);
+    document.getElementById('saveConfig').addEventListener('click', () => {
+      localStorage.setItem('cos_api_url', document.getElementById('apiUrlInput').value.trim());
+      localStorage.setItem('cos_api_token', document.getElementById('apiTokenInput').value.trim());
+      closeModal();
+      sync();
+    });
+
+    render();
+    sync();
+  </script>
+</body>
+</html>
