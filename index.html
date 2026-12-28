@@ -48,7 +48,7 @@
       padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
     }
     .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
-    .meta { font-size: 12px; color: var(--muted); }
+    .meta { font-size: 12px; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
 
     .board {
       display: grid; gap: 16px; padding: 20px;
@@ -61,6 +61,7 @@
     .col {
       background: #EEF0F4; border-radius: var(--radius); padding: 12px;
       display: flex; flex-direction: column; gap: 10px; min-height: 70vh;
+      min-width: 0; overflow: hidden;
     }
     .col-head {
       display: flex; justify-content: space-between; align-items: center;
@@ -71,16 +72,18 @@
     .card {
       background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
       padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 8px;
+      min-width: 0; overflow: hidden;
     }
     .card-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
-    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .badges { display: flex; flex-wrap: wrap; gap: 6px; }
     .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--slate-bg); color: var(--muted); }
     .badge.wall { background: var(--amber-bg); color: var(--amber); }
     .badge.done { background: var(--green-bg); color: var(--green); }
-    .card-footer { display: flex; justify-content: space-between; align-items: center; margin-top: 4px; padding-top: 8px; border-top: 1px solid #F3F4F6; }
+    .card-footer { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; padding-top: 8px; border-top: 1px solid #F3F4F6; }
     select.status-pick {
       font-size: 12px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
+      flex: 1; min-width: 0; max-width: 100%; width: 100%; overflow: hidden; text-overflow: ellipsis;
     }
 
     /* Setup Modal */
