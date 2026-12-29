@@ -1,294 +1,579 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="Command OS" />
-  <link rel="manifest" href="./manifest.json" />
-  <link rel="apple-touch-icon" href="./icon-192.png" />
-  <title>Command OS Live</title>
-  <style>
-    :root {
-      --bg: #F6F7F9;
-      --surface: #FFFFFF;
-      --border: #E5E7EB;
-      --text: #111827;
-      --muted: #6B7280;
-      --accent: #2563EB;
-      --amber: #D97706;
-      --amber-bg: #FEF3C7;
-      --green: #059669;
-      --green-bg: #D1FAE5;
-      --slate-bg: #F3F4F6;
-      --radius: 12px;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; }
-    body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 32px; }
-
-    header {
-      position: sticky; top: 0; z-index: 20;
-      background: rgba(255,255,255,0.92); backdrop-filter: blur(12px);
-      border-bottom: 1px solid var(--border);
-      padding: 14px 20px; display: flex; flex-wrap: wrap; gap: 12px;
-      align-items: center; justify-content: space-between;
-    }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; letter-spacing: -0.02em; }
-    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); }
-    .tabs { display: flex; gap: 6px; background: var(--slate-bg); padding: 4px; border-radius: 10px; }
-    .tab {
-      border: none; background: transparent; padding: 7px 14px; border-radius: 8px;
-      font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer;
-    }
-    .tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-    .actions { display: flex; gap: 8px; align-items: center; }
-    .btn {
-      border: 1px solid var(--border); background: var(--surface); color: var(--text);
-      padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer;
-    }
-    .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
-    .meta { font-size: 12px; color: var(--muted); flex-shrink: 0; white-space: nowrap; }
-
-    .board {
-      display: grid; gap: 16px; padding: 20px;
-      grid-template-columns: repeat(4, minmax(260px, 1fr));
-      overflow-x: auto;
-    }
-    @media (max-width: 960px) { .board { grid-template-columns: repeat(2, minmax(260px, 1fr)); } }
-    @media (max-width: 600px) { .board { grid-template-columns: 1fr; } }
-
-    .col {
-      background: #EEF0F4; border-radius: var(--radius); padding: 12px;
-      display: flex; flex-direction: column; gap: 10px; min-height: 70vh;
-      min-width: 0; overflow: hidden;
-    }
-    .col-head {
-      display: flex; justify-content: space-between; align-items: center;
-      padding: 4px 4px 8px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted);
-    }
-    .count { background: var(--surface); color: var(--text); padding: 2px 8px; border-radius: 99px; font-size: 12px; }
-
-    .card {
-      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
-      padding: 12px; box-shadow: 0 1px 2px rgba(0,0,0,0.04); display: flex; flex-direction: column; gap: 8px;
-      min-width: 0; overflow: hidden;
-    }
-    .card-title { font-size: 14px; font-weight: 600; line-height: 1.35; }
-    .card-sub { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; word-break: break-word; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
-    .badges { display: flex; flex-wrap: wrap; gap: 6px; }
-    .badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--slate-bg); color: var(--muted); }
-    .badge.wall { background: var(--amber-bg); color: var(--amber); }
-    .badge.done { background: var(--green-bg); color: var(--green); }
-    .card-footer { display: flex; align-items: center; gap: 8px; min-width: 0; margin-top: 4px; padding-top: 8px; border-top: 1px solid #F3F4F6; }
-    select.status-pick {
-      font-size: 12px; padding: 4px 6px; border: 1px solid var(--border); border-radius: 6px; background: var(--bg); color: var(--text);
-      flex: 1; min-width: 0; max-width: 100%; width: 100%; overflow: hidden; text-overflow: ellipsis;
-    }
-
-    /* Setup Modal */
-    .modal-bg {
-      position: fixed; inset: 0; background: rgba(17,24,39,0.45);
-      display: none; align-items: center; justify-content: center; z-index: 50; padding: 20px;
-    }
-    .modal-bg.open { display: flex; }
-    .modal {
-      background: var(--surface); border-radius: 14px; padding: 22px; width: 100%; max-width: 440px;
-      display: flex; flex-direction: column; gap: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.18);
-    }
-    .modal input { width: 100%; padding: 10px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="Command OS" />
+<link rel="manifest" href="./manifest.json" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<title>Command OS Live</title>
+<style>
+:root {
+  --bg: #F4F5F7;
+  --surface: #FFFFFF;
+  --col-bg: #EAECEF;
+  --border: #E2E5EA;
+  --text: #111827;
+  --muted: #6B7280;
+  --accent: #2563EB;
+  --accent-bg: #EFF6FF;
+  --amber: #B45309;
+  --amber-bg: #FEF3C7;
+  --green: #047857;
+  --green-bg: #D1FAE5;
+  --red: #B91C1C;
+  --red-bg: #FEE2E2;
+  --slate-bg: #F3F4F6;
+  --radius: 12px;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", Inter, sans-serif; }
+body { background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 40px; }
+header { position: sticky; top: 0; z-index: 20; background: rgba(255, 255, 255, 0.94); backdrop-filter: blur(12px); border-bottom: 1px solid var(--border); padding: 12px 18px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
+.brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; letter-spacing: -0.02em; }
+.dot { width: 9px; height: 9px; border-radius: 50%; background: var(--green); flex-shrink: 0; }
+.dot.busy { background: var(--amber); }
+.dot.err { background: var(--red); }
+.tabs { display: flex; flex-wrap: wrap; gap: 4px; background: var(--slate-bg); padding: 4px; border-radius: 10px; }
+.tab { border: none; background: transparent; padding: 6px 12px; border-radius: 7px; font-size: 13px; font-weight: 600; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.btn { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 12px; border-radius: 8px; font-size: 13px; font-weight: 600; cursor: pointer; white-space: nowrap; }
+.btn:hover { background: #F9FAFB; }
+.btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+.btn.primary:hover { opacity: 0.9; }
+.btn.good { background: var(--green-bg); color: var(--green); border-color: #A7F3D0; }
+.btn.danger { background: var(--red-bg); color: var(--red); border-color: #FECACA; }
+.btn.sm { padding: 4px 9px; font-size: 12px; border-radius: 6px; }
+.meta { font-size: 12px; color: var(--muted); }
+.toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; padding: 12px 18px 0; }
+.toolbar-left { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; flex: 1; min-width: 220px; }
+.search-input, .filter-select { border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 7px 11px; border-radius: 8px; font-size: 13px; }
+.search-input { flex: 1; min-width: 180px; max-width: 360px; }
+.board { display: grid; gap: 14px; padding: 14px 18px 24px; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: start; }
+.board.single-col { grid-template-columns: minmax(0, 860px); justify-content: center; }
+@media (max-width: 1180px) { .board { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 680px) { .board { grid-template-columns: minmax(0, 1fr); padding: 12px; } header, .toolbar { padding-left: 12px; padding-right: 12px; } }
+.col { background: var(--col-bg); border-radius: var(--radius); padding: 10px; display: flex; flex-direction: column; gap: 9px; min-height: 220px; min-width: 0; overflow: hidden; border: 2px solid transparent; transition: border-color 0.15s, background 0.15s; }
+.col.drag-over { border-color: var(--accent); background: var(--accent-bg); }
+.col-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 6px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.count { background: var(--surface); color: var(--text); padding: 2px 8px; border-radius: 99px; font-size: 12px; flex-shrink: 0; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: 10px; padding: 11px 12px; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04); display: flex; flex-direction: column; gap: 7px; min-width: 0; overflow: hidden; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s; }
+.card:hover { border-color: #CBD5E1; box-shadow: 0 3px 10px rgba(0, 0, 0, 0.06); }
+.card.dragging { opacity: 0.45; }
+.badges { display: flex; flex-wrap: wrap; gap: 5px; min-width: 0; }
+.badge { font-size: 11px; font-weight: 600; padding: 2px 7px; border-radius: 6px; background: var(--slate-bg); color: var(--muted); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.badge.p1 { background: var(--red-bg); color: var(--red); }
+.badge.p2 { background: var(--accent-bg); color: var(--accent); }
+.badge.p3 { background: var(--slate-bg); color: var(--muted); }
+.badge.wall { background: var(--amber-bg); color: var(--amber); }
+.badge.done { background: var(--green-bg); color: var(--green); }
+.card-title { font-size: 14px; font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.card-sub { font-size: 12px; color: var(--muted); line-height: 1.4; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card-meta-row { display: flex; flex-wrap: wrap; gap: 8px; font-size: 11px; color: var(--muted); }
+.card-footer { display: flex; justify-content: space-between; align-items: center; gap: 6px; margin-top: 2px; padding-top: 8px; border-top: 1px solid #F3F4F6; min-width: 0; }
+.card-actions { display: flex; gap: 5px; flex-shrink: 0; }
+.empty-col { font-size: 12px; color: var(--muted); text-align: center; padding: 18px 8px; }
+/* Slide-over Edit Drawer */
+.drawer-bg { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.42); display: none; justify-content: flex-end; z-index: 60; }
+.drawer-bg.open { display: flex; }
+.drawer { background: var(--surface); width: 100%; max-width: 480px; height: 100%; display: flex; flex-direction: column; box-shadow: -8px 0 30px rgba(0, 0, 0, 0.18); }
+.drawer-head { padding: 16px 20px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.drawer-head h3 { font-size: 16px; font-weight: 700; overflow-wrap: anywhere; }
+.drawer-body { padding: 18px 20px; overflow-y: auto; flex: 1; display: flex; flex-direction: column; gap: 13px; }
+.drawer-foot { padding: 14px 20px; border-top: 1px solid var(--border); display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-between; align-items: center; background: #FAFAFB; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label { font-size: 12px; font-weight: 600; color: var(--muted); }
+.field input, .field select, .field textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--border); border-radius: 8px; font-size: 14px; color: var(--text); background: var(--surface); }
+.field textarea { min-height: 110px; resize: vertical; line-height: 1.45; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.link-out { font-size: 12px; color: var(--accent); text-decoration: none; font-weight: 600; }
+/* Modals (Connect + New Ticket) */
+.modal-bg { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.45); display: none; align-items: center; justify-content: center; z-index: 70; padding: 16px; }
+.modal-bg.open { display: flex; }
+.modal { background: var(--surface); border-radius: 14px; padding: 20px; width: 100%; max-width: 480px; max-height: 90vh; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2); }
+</style>
 </head>
 <body>
-  <header>
-    <div class="brand"><span class="dot"></span> Command OS Live</div>
-    <div class="tabs" id="tabs">
-      <button class="tab active" data-tab="jobs">Job Search OS</button>
-      <button class="tab" data-tab="ops">04 Master Ops</button>
-      <button class="tab" data-tab="desk">Desk Batch</button>
-    </div>
-    <div class="actions">
-      <span class="meta" id="syncTime">Not synced</span>
-      <button class="btn" id="refreshBtn">Refresh</button>
-      <button class="btn" id="configBtn">Connect</button>
-    </div>
-  </header>
+<header>
+<div class="brand"><span class="dot" id="syncDot"></span> Command OS Live</div>
+<div class="tabs" id="tabs">
+<button class="tab active" data-tab="ops">04 Master Ops</button>
+<button class="tab" data-tab="jobs">Job Search OS</button>
+<button class="tab" data-tab="backlog">Backlog</button>
+<button class="tab" data-tab="desk">Desk Batch</button>
+</div>
+<div class="actions">
+<span class="meta" id="syncTime">Not synced</span>
+<button class="btn primary" id="newTicketBtn">+ New Ticket</button>
+<button class="btn" id="refreshBtn">Refresh</button>
+<button class="btn" id="configBtn">Connect</button>
+</div>
+</header>
+<section class="toolbar">
+<div class="toolbar-left">
+<input class="search-input" id="searchInput" type="search" placeholder="Search title, ID, notes, company…" />
+<select class="filter-select" id="priorityFilter">
+<option value="all">All Priorities</option>
+<option value="P1">P1 Only</option>
+<option value="P2">P2 Only</option>
+<option value="P3">P3 Only</option>
+</select>
+<select class="filter-select" id="sortSelect">
+<option value="priority">Sort: Priority (P1 → P3)</option>
+<option value="newest">Sort: Newest Row First</option>
+<option value="sheet">Sort: Sheet Row Order</option>
+</select>
+</div>
+<span class="meta" id="totalBadge"></span>
+</section>
+<main class="board" id="board"></main>
+<!-- Slide-Over Edit Drawer -->
+<div class="drawer-bg" id="drawerBg">
+<aside class="drawer">
+<div class="drawer-head">
+<h3 id="drawerTitle">Edit Card</h3>
+<button class="btn sm" id="closeDrawer">✕</button>
+</div>
+<div class="drawer-body" id="drawerBody"></div>
+<div class="drawer-foot">
+<div style="display:flex; gap:6px;">
+<button class="btn good sm" id="drawerDoneBtn">Mark Done</button>
+<button class="btn danger sm" id="drawerCloseBtn">Close Ticket</button>
+</div>
+<div style="display:flex; gap:8px;">
+<button class="btn sm" id="drawerCancelBtn">Cancel</button>
+<button class="btn primary sm" id="drawerSaveBtn">Save Changes</button>
+</div>
+</div>
+</aside>
+</div>
+<!-- New Ticket Modal -->
+<div class="modal-bg" id="newModal">
+<div class="modal">
+<h3>Start New Ticket</h3>
+<div class="field">
+<label>Destination Board / Sheet</label>
+<select id="newSource">
+<option value="ops">04 Master Ops (All Items — auto OPS-###)</option>
+<option value="backlog">Backlog Stories (auto COS-###)</option>
+<option value="jobs">Job Search OS (Pipeline_Log)</option>
+</select>
+</div>
+<div id="newFormFields" style="display:flex; flex-direction:column; gap:11px;"></div>
+<div style="display:flex; gap:8px; justify-content:flex-end; margin-top:4px;">
+<button class="btn" id="cancelNew">Cancel</button>
+<button class="btn primary" id="submitNew">Create Ticket</button>
+</div>
+</div>
+</div>
+<!-- Connect API Modal -->
+<div class="modal-bg" id="configModal">
+<div class="modal">
+<h3>Connect Live Google Sheets API</h3>
+<p class="meta">Saved locally on this device only (never stored in GitHub).</p>
+<div class="field">
+<label>Web App URL (/exec)</label>
+<input id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
+</div>
+<div class="field">
+<label>API Token Passphrase</label>
+<input id="apiTokenInput" type="password" placeholder="Your API_TOKEN passphrase" />
+</div>
+<div style="display:flex; gap:8px; justify-content:flex-end;">
+<button class="btn" id="closeConfig">Cancel</button>
+<button class="btn primary" id="saveConfig">Save &amp; Sync</button>
+</div>
+</div>
+</div>
+<script>
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
+const COLUMNS = [
+  { id: 'ready', label: 'Ready / In Progress' },
+  { id: 'desk', label: 'Desk Batch / Blocked' },
+  { id: 'submitted', label: 'Done / Submitted' },
+  { id: 'closed', label: 'Closed' }
+];
+const STATUS_OPTIONS = {
+  ops: ['In progress', 'Waiting on Alexander', 'Blocked', 'Done', 'Closed'],
+  jobs: ['Ready', 'Prepped', 'PARKED — Desk Batch', 'NEEDS CUSTOM ANSWER', 'Submitted', 'Closed'],
+  backlog: ['Backlog', 'In Progress', 'Testing / QA', 'Acceptance', 'Production', 'Closed']
+};
+let state = { tab: 'ops', jobs: [], ops: [], backlog: [], search: '', priority: 'all', sort: 'priority' };
+let activeCard = null;
+let draggedCard = null;
+function esc(v) { return String(v == null ? '' : v).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function getStatusKey(item) { if (item._source === 'backlog') return 'Workflow Stage'; return Object.keys(item).find(k => k.toLowerCase() === 'status') || 'Status'; }
+function classifyColumn(item) { const s = String(item[getStatusKey(item)] || '').toLowerCase(); if (s.includes('close') || s.includes('reject') || s.includes('archive')) return 'closed'; if (s.includes('submit') || s.includes('done') || s.includes('sent') || s.includes('production')) return 'submitted'; if (s.includes('desk') || s.includes('park') || s.includes('block') || s.includes('wait') || s.includes('wall') || s.includes('gate') || s.includes('hold') || s.includes('custom') || s.includes('testing') || s.includes('acceptance')) return 'desk'; return 'ready'; }
+function targetStatusForDrop(source, colId) { if (source === 'ops') { if (colId === 'ready') return 'In progress'; if (colId === 'desk') return 'Blocked'; if (colId === 'submitted') return 'Done'; return 'Closed'; } if (source === 'backlog') { if (colId === 'ready') return 'Backlog'; if (colId === 'desk') return 'Testing / QA'; if (colId === 'submitted') return 'Production'; return 'Closed'; } if (colId === 'ready') return 'Ready'; if (colId === 'desk') return 'PARKED — Desk Batch'; if (colId === 'submitted') return 'Submitted'; return 'Closed'; }
+function getId(item) { return item['Task ID'] || item['Story ID'] || ('Row #' + item._row); }
+function getTitle(item) { if (item._source === 'jobs') return item.Company || item.Role || ('Row ' + item._row); return item.Item || item.Title || ('Row ' + item._row); }
+function getSubtitle(item) { if (item._source === 'jobs') { return [item.Role, item['Pay Range'], item.Location, item.Notes].filter(Boolean).join(' · '); } if (item._source === 'backlog') { return [item.Epic, item['Owner / AI Tier'], item['Description & Scope']].filter(Boolean).join(' · '); } return [item.Area, item['Notes / link']].filter(Boolean).join(' · '); }
+function priorityRank(p) { const s = String(p || '').toUpperCase(); if (s === 'P1') return 1; if (s === 'P2') return 2; if (s === 'P3') return 3; return 9; }
+function sortItems(list) { const copy = list.slice(); if (state.sort === 'priority') { copy.sort((a, b) => priorityRank(a.Priority) - priorityRank(b.Priority) || b._row - a._row); } else if (state.sort === 'newest') { copy.sort((a, b) => b._row - a._row); } else { copy.sort((a, b) => a._row - b._row); } return copy; }
+function filterItems(list) { const q = state.search.trim().toLowerCase(); return list.filter(item => { if (state.priority !== 'all' && String(item.Priority || '').toUpperCase() !== state.priority) return false; if (!q) return true; return Object.values(item).some(v => String(v || '').toLowerCase().includes(q)); }); }
+function setSyncStatus(text, mode) { document.getElementById('syncTime').textContent = text; const dot = document.getElementById('syncDot'); dot.className = 'dot' + (mode ? ' ' + mode : ''); }
 
-  <main class="board" id="board"></main>
+function render() {
+  const board = document.getElementById('board');
+  board.innerHTML = '';
+  board.className = state.tab === 'desk' ? 'board single-col' : 'board';
+  let raw = [];
+  if (state.tab === 'ops') raw = state.ops;
+  else if (state.tab === 'jobs') raw = state.jobs;
+  else if (state.tab === 'backlog') raw = state.backlog;
+  else raw = [...state.ops, ...state.jobs, ...state.backlog].filter(i => classifyColumn(i) === 'desk');
+  const filtered = sortItems(filterItems(raw));
+  document.getElementById('totalBadge').textContent = ` ${filtered.length} of ${raw.length} items`;
+  const visibleCols = state.tab === 'desk' ? COLUMNS.filter(c => c.id === 'desk') : COLUMNS;
+  visibleCols.forEach(col => {
+    const colItems = filtered.filter(i => classifyColumn(i) === col.id);
+    const section = document.createElement('section');
+    section.className = 'col';
+    section.dataset.colId = col.id;
+    section.innerHTML = `<div class="col-head"><span> ${esc(col.label)} </span><span class="count"> ${colItems.length} </span></div>`;
+    section.addEventListener('dragover', e => { e.preventDefault(); section.classList.add('drag-over'); });
+    section.addEventListener('dragleave', () => section.classList.remove('drag-over'));
+    section.addEventListener('drop', async e => {
+      e.preventDefault();
+      section.classList.remove('drag-over');
+      if (!draggedCard) return;
+      const statusKey = getStatusKey(draggedCard);
+      const nextStatus = targetStatusForDrop(draggedCard._source, col.id);
+      await updateCard(draggedCard, { [statusKey]: nextStatus });
+      draggedCard = null;
+    });
+    if (colItems.length === 0) {
+      const empty = document.createElement('div');
+      empty.className = 'empty-col';
+      empty.textContent = 'No cards';
+      section.appendChild(empty);
+    }
+    colItems.forEach(item => {
+      const statusVal = item[getStatusKey(item)] || 'Ready';
+      const prio = String(item.Priority || '').toUpperCase();
+      const prioClass = prio === 'P1' ? 'p1' : prio === 'P2' ? 'p2' : 'p3';
+      const statusClass = col.id === 'desk' ? 'wall' : (col.id === 'submitted' ? 'done' : '');
+      const card = document.createElement('article');
+      card.className = 'card';
+      card.draggable = true;
+      card.innerHTML = `
+        <div class="badges">
+          <span class="badge"> ${esc(getId(item))} </span> ${prio ? `<span class="badge ${prioClass} "> ${esc(prio)} </span>` : ''} <span class="badge ${statusClass} "> ${esc(statusVal)} </span>
+        </div>
+        <div class="card-title"> ${esc(getTitle(item))} </div>
+        <div class="card-sub"> ${esc(getSubtitle(item))} </div>
+        <div class="card-meta-row"> ${item['Waiting on'] ? `<span>Owner: ${esc(item['Waiting on'])} </span>` : ''} ${item['Due date'] ? `<span>Due: ${esc(item['Due date'])} </span>` : ''} ${item['Pay Range'] ? `<span> ${esc(item['Pay Range'])} </span>` : ''} </div>
+        <div class="card-footer">
+          <span class="meta">Row # ${item._row} </span>
+          <div class="card-actions">
+            <button class="btn sm edit-btn" type="button">Edit</button> ${col.id !== 'submitted' ? `<button class="btn sm good done-btn" type="button">Done</button>` : ''} ${col.id !== 'closed' ? `<button class="btn sm danger close-btn" type="button">Close</button>` : ''} </div>
+        </div>
+      `;
+      card.addEventListener('dragstart', () => { draggedCard = item; card.classList.add('dragging'); });
+      card.addEventListener('dragend', () => { card.classList.remove('dragging'); });
+      card.addEventListener('click', e => { if (e.target.closest('button')) return; openDrawer(item); });
+      card.querySelector('.edit-btn').addEventListener('click', () => openDrawer(item));
+      const doneBtn = card.querySelector('.done-btn');
+      if (doneBtn) {
+        doneBtn.addEventListener('click', () => { const sk = getStatusKey(item); updateCard(item, { [sk]: targetStatusForDrop(item._source, 'submitted') }); });
+      }
+      const closeBtn = card.querySelector('.close-btn');
+      if (closeBtn) {
+        closeBtn.addEventListener('click', () => { const sk = getStatusKey(item); updateCard(item, { [sk]: 'Closed' }); });
+      }
+      section.appendChild(card);
+    });
+    board.appendChild(section);
+  });
+}
 
-  <div class="modal-bg" id="modal">
-    <div class="modal">
-      <h3>Connect Live Google Sheets API</h3>
-      <p class="card-sub">Saved locally on this device only (never stored in GitHub).</p>
-      <input id="apiUrlInput" placeholder="https://script.google.com/macros/s/.../exec" />
-      <input id="apiTokenInput" type="password" placeholder="Your API_TOKEN passphrase" />
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn" id="closeModal">Cancel</button>
-        <button class="btn primary" id="saveConfig">Save &amp; Sync</button>
+function buildSelectHtml(id, options, currentVal) {
+  const list = options.includes(currentVal) || !currentVal ? options : [currentVal, ...options];
+  return `<select id="${id}">${list.map(o => `<option value="${esc(o)}" ${o === currentVal ? 'selected' : ''}>${esc(o)}</option>`).join('')}</select>`;
+}
+function findFirstUrl(text) {
+  const m = String(text || '').match(/https?:\/\/[^\s)]+/);
+  return m ? m[0] : '';
+}
+function openDrawer(item) {
+  activeCard = item;
+  document.getElementById('drawerTitle').textContent = ` ${getId(item)} — ${getTitle(item)} `;
+  const body = document.getElementById('drawerBody');
+  if (item._source === 'ops') {
+    const url = findFirstUrl(item['Notes / link']);
+    body.innerHTML = `
+      <div class="field"><label>Title (Item)</label><input id="ed_Item" value="${esc(item.Item)}" /></div>
+      <div class="field-row">
+        <div class="field"><label>Status</label>${buildSelectHtml('ed_Status', STATUS_OPTIONS.ops, item.Status)}</div>
+        <div class="field"><label>Priority</label>${buildSelectHtml('ed_Priority', ['P1', 'P2', 'P3'], item.Priority || 'P2')}</div>
       </div>
-    </div>
-  </div>
-
-  <script>
-    if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js');
-
-    const COLUMNS = [
-      { id: 'ready',     label: 'Ready / Queue' },
-      { id: 'desk',      label: 'Desk Batch / Human Walls' },
-      { id: 'submitted', label: 'Submitted' },
-      { id: 'closed',    label: 'Closed' }
-    ];
-
-    let state = { tab: 'jobs', jobs: [], ops: [] };
-
-    function classifyColumn(statusRaw) {
-      const s = String(statusRaw || '').toLowerCase();
-      if (s.includes('submit') || s.includes('done') || s.includes('sent')) return 'submitted';
-      if (s.includes('close') || s.includes('reject') || s.includes('archive')) return 'closed';
-      if (s.includes('desk') || s.includes('park') || s.includes('block') || s.includes('wait') || s.includes('wall') || s.includes('gate') || s.includes('hold')) return 'desk';
-      return 'ready';
-    }
-
-    function getStatusField(item) {
-      return Object.keys(item).find(k => k.toLowerCase() === 'status') || 'Status';
-    }
-
-    function getTitle(item) {
-      return item.Company || item.Role || item.Item || item.Task || item.Title || ('Row ' + item._row);
-    }
-
-    function getSubtitle(item) {
-      const parts = [item.Role, item.Next_Step, item['Next Step'], item.Notes, item.Domain, item.Due_Date].filter(Boolean);
-      return parts.slice(0, 2).join(' · ');
-    }
-
-    function esc(v) {
-      return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    }
-
-    function getConfig() {
-      return {
-        url: localStorage.getItem('cos_api_url') || '',
-        token: localStorage.getItem('cos_api_token') || ''
-      };
-    }
-
-    function currentItems() {
-      if (state.tab === 'desk') {
-        return state.jobs.concat(state.ops).filter(it => classifyColumn(it[getStatusField(it)]) === 'desk');
-      }
-      return state[state.tab] || [];
-    }
-
-    function statusOptions(items, current) {
-      const seen = [];
-      items.forEach(it => {
-        const v = String(it[getStatusField(it)] || '');
-        if (v && !seen.includes(v)) seen.push(v);
-      });
-      if (current && !seen.includes(current)) seen.unshift(current);
-      return seen;
-    }
-
-    function render() {
-      const board = document.getElementById('board');
-      const items = currentItems();
-      const cols = state.tab === 'desk' ? COLUMNS.filter(c => c.id === 'desk') : COLUMNS;
-      board.innerHTML = cols.map(col => {
-        const colItems = items.filter(it => classifyColumn(it[getStatusField(it)]) === col.id);
-        const cards = colItems.map(it => {
-          const sf = getStatusField(it);
-          const status = String(it[sf] || '');
-          const opts = statusOptions(items, status).map(o =>
-            '<option value="' + esc(o) + '"' + (o === status ? ' selected' : '') + '>' + esc(o) + '</option>').join('');
-          const badgeCls = col.id === 'desk' ? 'badge wall' : (col.id === 'submitted' || col.id === 'closed') ? 'badge done' : 'badge';
-          return '<div class="card">' +
-            '<div class="card-title">' + esc(getTitle(it)) + '</div>' +
-            (getSubtitle(it) ? '<div class="card-sub">' + esc(getSubtitle(it)) + '</div>' : '') +
-            '<div class="badges"><span class="' + badgeCls + '">' + esc(status || 'No status') + '</span>' +
-            '<span class="badge">' + esc(it._source === 'jobs' ? 'Job Search OS' : 'Master Ops') + '</span></div>' +
-            '<div class="card-footer"><span class="meta">Row ' + it._row + '</span>' +
-            '<select class="status-pick" data-source="' + esc(it._source) + '" data-row="' + it._row + '" data-field="' + esc(sf) + '">' + opts + '</select></div>' +
-            '</div>';
-        }).join('');
-        return '<section class="col"><div class="col-head"><span>' + esc(col.label) + '</span>' +
-          '<span class="count">' + colItems.length + '</span></div>' + cards + '</section>';
-      }).join('');
-
-      board.querySelectorAll('select.status-pick').forEach(sel => {
-        sel.addEventListener('change', () => postUpdate(sel));
-      });
-    }
-
-    async function postUpdate(sel) {
-      const cfg = getConfig();
-      if (!cfg.url || !cfg.token) { openModal(); return; }
-      const body = {
-        token: cfg.token,
-        source: sel.dataset.source,
-        row: Number(sel.dataset.row),
-        columnName: sel.dataset.field,
-        newValue: sel.value
-      };
-      sel.disabled = true;
-      try {
-        const res = await fetch(cfg.url, { method: 'POST', body: JSON.stringify(body) });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Update failed');
-        await sync();
-      } catch (err) {
-        alert('Update failed: ' + err.message);
-        render();
-      } finally {
-        sel.disabled = false;
-      }
-    }
-
-    async function sync() {
-      const cfg = getConfig();
-      const el = document.getElementById('syncTime');
-      if (!cfg.url || !cfg.token) { el.textContent = 'Not connected'; render(); return; }
-      el.textContent = 'Syncing...';
-      try {
-        const res = await fetch(cfg.url + '?token=' + encodeURIComponent(cfg.token));
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || 'Sync failed');
-        state.jobs = data.jobs || [];
-        state.ops = data.ops || [];
-        el.textContent = 'Synced ' + new Date(data.updatedAt || Date.now()).toLocaleTimeString();
-      } catch (err) {
-        el.textContent = 'Sync failed: ' + err.message;
-      }
-      render();
-    }
-
-    function openModal() {
-      const cfg = getConfig();
-      document.getElementById('apiUrlInput').value = cfg.url;
-      document.getElementById('apiTokenInput').value = cfg.token;
-      document.getElementById('modal').classList.add('open');
-    }
-    function closeModal() { document.getElementById('modal').classList.remove('open'); }
-
-    document.getElementById('tabs').addEventListener('click', e => {
-      const btn = e.target.closest('.tab');
-      if (!btn) return;
-      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t === btn));
-      state.tab = btn.dataset.tab;
-      render();
-    });
-    document.getElementById('refreshBtn').addEventListener('click', sync);
-    document.getElementById('configBtn').addEventListener('click', openModal);
-    document.getElementById('closeModal').addEventListener('click', closeModal);
-    document.getElementById('saveConfig').addEventListener('click', () => {
-      localStorage.setItem('cos_api_url', document.getElementById('apiUrlInput').value.trim());
-      localStorage.setItem('cos_api_token', document.getElementById('apiTokenInput').value.trim());
-      closeModal();
-      sync();
-    });
-
+      <div class="field-row">
+        <div class="field"><label>Area</label><input id="ed_Area" value="${esc(item.Area)}" /></div>
+        <div class="field"><label>Waiting on</label><input id="ed_Waiting" value="${esc(item['Waiting on'])}" /></div>
+      </div>
+      <div class="field"><label>Due date</label><input id="ed_Due" value="${esc(item['Due date'])}" placeholder="YYYY-MM-DD" /></div>
+      <div class="field">
+        <label>Notes / link ${url ? `· <a class="link-out" href="${esc(url)}" target="_blank" rel="noopener">Open Link ↗</a>` : ''}</label>
+        <textarea id="ed_Notes">${esc(item['Notes / link'])}</textarea>
+      </div>
+    `;
+  } else if (item._source === 'jobs') {
+    const url = findFirstUrl(item['Drive Link'] || item.Notes);
+    body.innerHTML = `
+      <div class="field-row">
+        <div class="field"><label>Company</label><input id="ed_Company" value="${esc(item.Company)}" /></div>
+        <div class="field"><label>Role</label><input id="ed_Role" value="${esc(item.Role)}" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Status</label>${buildSelectHtml('ed_Status', STATUS_OPTIONS.jobs, item.Status)}</div>
+        <div class="field"><label>Pay Range</label><input id="ed_Pay" value="${esc(item['Pay Range'])}" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Location</label><input id="ed_Loc" value="${esc(item.Location)}" /></div>
+        <div class="field"><label>Source</label><input id="ed_Src" value="${esc(item.Source)}" /></div>
+      </div>
+      <div class="field"><label>Drive Link ${url ? `· <a class="link-out" href="${esc(url)}" target="_blank" rel="noopener">Open ↗</a>` : ''}</label><input id="ed_Link" value="${esc(item['Drive Link'])}" /></div>
+      <div class="field"><label>Notes</label><textarea id="ed_Notes">${esc(item.Notes)}</textarea></div>
+    `;
+  } else {
+    body.innerHTML = `
+      <div class="field"><label>Title</label><input id="ed_Title" value="${esc(item.Title)}" /></div>
+      <div class="field-row">
+        <div class="field"><label>Workflow Stage</label>${buildSelectHtml('ed_Stage', STATUS_OPTIONS.backlog, item['Workflow Stage'])}</div>
+        <div class="field"><label>Priority</label>${buildSelectHtml('ed_Priority', ['P1', 'P2', 'P3'], item.Priority || 'P2')}</div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Epic</label><input id="ed_Epic" value="${esc(item.Epic)}" /></div>
+        <div class="field"><label>Owner / AI Tier</label><input id="ed_Owner" value="${esc(item['Owner / AI Tier'])}" /></div>
+      </div>
+      <div class="field"><label>Human Gate / Dependency</label><input id="ed_Gate" value="${esc(item['Human Gate / Dependency'])}" /></div>
+      <div class="field"><label>Description & Scope</label><textarea id="ed_Desc">${esc(item['Description & Scope'])}</textarea></div>
+      <div class="field"><label>Acceptance Criteria</label><textarea id="ed_AC">${esc(item['Acceptance Criteria (Definition of Done)'])}</textarea></div>
+    `;
+  }
+  document.getElementById('drawerBg').classList.add('open');
+}
+function closeDrawer() {
+  activeCard = null;
+  document.getElementById('drawerBg').classList.remove('open');
+}
+function collectDrawerFields() {
+  if (!activeCard) return {};
+  if (activeCard._source === 'ops') {
+    return {
+      'Item': document.getElementById('ed_Item').value.trim(),
+      'Status': document.getElementById('ed_Status').value,
+      'Priority': document.getElementById('ed_Priority').value,
+      'Area': document.getElementById('ed_Area').value.trim(),
+      'Waiting on': document.getElementById('ed_Waiting').value.trim(),
+      'Due date': document.getElementById('ed_Due').value.trim(),
+      'Notes / link': document.getElementById('ed_Notes').value.trim()
+    };
+  }
+  if (activeCard._source === 'jobs') {
+    return {
+      'Company': document.getElementById('ed_Company').value.trim(),
+      'Role': document.getElementById('ed_Role').value.trim(),
+      'Status': document.getElementById('ed_Status').value,
+      'Pay Range': document.getElementById('ed_Pay').value.trim(),
+      'Location': document.getElementById('ed_Loc').value.trim(),
+      'Source': document.getElementById('ed_Src').value.trim(),
+      'Drive Link': document.getElementById('ed_Link').value.trim(),
+      'Notes': document.getElementById('ed_Notes').value.trim()
+    };
+  }
+  return {
+    'Title': document.getElementById('ed_Title').value.trim(),
+    'Workflow Stage': document.getElementById('ed_Stage').value,
+    'Priority': document.getElementById('ed_Priority').value,
+    'Epic': document.getElementById('ed_Epic').value.trim(),
+    'Owner / AI Tier': document.getElementById('ed_Owner').value.trim(),
+    'Human Gate / Dependency': document.getElementById('ed_Gate').value.trim(),
+    'Description & Scope': document.getElementById('ed_Desc').value.trim(),
+    'Acceptance Criteria (Definition of Done)': document.getElementById('ed_AC').value.trim()
+  };
+}
+function renderNewTicketFields() {
+  const src = document.getElementById('newSource').value;
+  const box = document.getElementById('newFormFields');
+  if (src === 'ops') {
+    box.innerHTML = `
+      <div class="field"><label>Ticket Title (Required)</label><input id="nw_Item" placeholder="What needs to happen?" /></div>
+      <div class="field-row">
+        <div class="field"><label>Area</label><input id="nw_Area" value="Command OS" /></div>
+        <div class="field"><label>Priority</label>${buildSelectHtml('nw_Priority', ['P1', 'P2', 'P3'], 'P2')}</div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Status</label>${buildSelectHtml('nw_Status', STATUS_OPTIONS.ops, 'In progress')}</div>
+        <div class="field"><label>Waiting on</label><input id="nw_Waiting" value="Muse" /></div>
+      </div>
+      <div class="field"><label>Due date (optional)</label><input id="nw_Due" placeholder="YYYY-MM-DD" /></div>
+      <div class="field"><label>Notes / Scope</label><textarea id="nw_Notes" placeholder="Granular details, links, or acceptance criteria…"></textarea></div>
+    `;
+  } else if (src === 'backlog') {
+    box.innerHTML = `
+      <div class="field"><label>Story Title (Required)</label><input id="nw_Title" placeholder="Short engineering story title" /></div>
+      <div class="field-row">
+        <div class="field"><label>Epic</label><input id="nw_Epic" value="Command OS" /></div>
+        <div class="field"><label>Priority</label>${buildSelectHtml('nw_Priority', ['P1', 'P2', 'P3'], 'P2')}</div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Owner / AI Tier</label><input id="nw_Owner" value="Muse (Joe) + Gemini" /></div>
+        <div class="field"><label>Workflow Stage</label>${buildSelectHtml('nw_Stage', STATUS_OPTIONS.backlog, 'Backlog')}</div>
+      </div>
+      <div class="field"><label>Description & Scope</label><textarea id="nw_Desc" placeholder="Detailed scope…"></textarea></div>
+    `;
+  } else {
+    box.innerHTML = `
+      <div class="field-row">
+        <div class="field"><label>Company (Required)</label><input id="nw_Company" placeholder="Company name" /></div>
+        <div class="field"><label>Role (Required)</label><input id="nw_Role" placeholder="Creative Director" /></div>
+      </div>
+      <div class="field-row">
+        <div class="field"><label>Pay Range</label><input id="nw_Pay" placeholder="$160K-$200K" /></div>
+        <div class="field"><label>Location</label><input id="nw_Loc" value="Remote" /></div>
+      </div>
+      <div class="field"><label>Notes / Portal URL</label><textarea id="nw_Notes" placeholder="Link or notes…"></textarea></div>
+    `;
+  }
+}
+async function apiPost(payload) {
+  const url = localStorage.getItem('cos_url');
+  const token = localStorage.getItem('cos_token');
+  const res = await fetch(url, { method: 'POST', redirect: 'follow', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ token }, payload)) });
+  const data = await res.json();
+  if (!data.ok) throw new Error(data.error || 'Write failed');
+  return data;
+}
+async function fetchLive() {
+  const url = localStorage.getItem('cos_url');
+  const token = localStorage.getItem('cos_token');
+  if (!url || !token) { openConfig(); return; }
+  setSyncStatus('Syncing…', 'busy');
+  try {
+    const res = await fetch(`${url}?token=${encodeURIComponent(token)}`);
+    const data = await res.json();
+    if (!data.ok) throw new Error(data.error || 'Sync failed');
+    state.jobs = data.jobs || [];
+    state.ops = data.ops || [];
+    state.backlog = data.backlog || [];
+    setSyncStatus('Synced ' + new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), '');
     render();
-    sync();
-  </script>
+  } catch (err) {
+    setSyncStatus('Error: ' + err.message, 'err');
+  }
+}
+async function updateCard(item, fields) {
+  Object.assign(item, fields);
+  render();
+  setSyncStatus('Saving…', 'busy');
+  try {
+    await apiPost({ action: 'update', source: item._source, row: item._row, fields });
+    await fetchLive();
+  } catch (err) {
+    setSyncStatus('Save failed: ' + err.message, 'err');
+  }
+}
+async function createTicket() {
+  const src = document.getElementById('newSource').value;
+  let fields = {};
+  if (src === 'ops') {
+    const itemTitle = document.getElementById('nw_Item').value.trim();
+    if (!itemTitle) return alert('Enter a ticket title.');
+    fields = { 'Item': itemTitle, 'Area': document.getElementById('nw_Area').value.trim(), 'Priority': document.getElementById('nw_Priority').value, 'Status': document.getElementById('nw_Status').value, 'Waiting on': document.getElementById('nw_Waiting').value.trim(), 'Due date': document.getElementById('nw_Due').value.trim(), 'Notes / link': document.getElementById('nw_Notes').value.trim() };
+  } else if (src === 'backlog') {
+    const title = document.getElementById('nw_Title').value.trim();
+    if (!title) return alert('Enter a story title.');
+    fields = { 'Title': title, 'Epic': document.getElementById('nw_Epic').value.trim(), 'Priority': document.getElementById('nw_Priority').value, 'Owner / AI Tier': document.getElementById('nw_Owner').value.trim(), 'Workflow Stage': document.getElementById('nw_Stage').value, 'Description & Scope': document.getElementById('nw_Desc').value.trim() };
+  } else {
+    const comp = document.getElementById('nw_Company').value.trim();
+    if (!comp) return alert('Enter a company name.');
+    fields = { 'Company': comp, 'Role': document.getElementById('nw_Role').value.trim(), 'Pay Range': document.getElementById('nw_Pay').value.trim(), 'Location': document.getElementById('nw_Loc').value.trim(), 'Notes': document.getElementById('nw_Notes').value.trim() };
+  }
+  document.getElementById('newModal').classList.remove('open');
+  setSyncStatus('Creating…', 'busy');
+  try {
+    await apiPost({ action: 'create', source: src, fields });
+    if (state.tab !== src && state.tab !== 'desk') {
+      state.tab = src;
+      document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === src));
+    }
+    await fetchLive();
+  } catch (err) {
+    setSyncStatus('Create failed: ' + err.message, 'err');
+  }
+}
+function openConfig() {
+  document.getElementById('apiUrlInput').value = localStorage.getItem('cos_url') || '';
+  document.getElementById('apiTokenInput').value = localStorage.getItem('cos_token') || '';
+  document.getElementById('configModal').classList.add('open');
+}
+// Event Wiring
+document.getElementById('configBtn').onclick = openConfig;
+document.getElementById('closeConfig').onclick = () => document.getElementById('configModal').classList.remove('open');
+document.getElementById('saveConfig').onclick = () => {
+  localStorage.setItem('cos_url', document.getElementById('apiUrlInput').value.trim());
+  localStorage.setItem('cos_token', document.getElementById('apiTokenInput').value.trim());
+  document.getElementById('configModal').classList.remove('open');
+  fetchLive();
+};
+document.getElementById('refreshBtn').onclick = fetchLive;
+document.getElementById('newTicketBtn').onclick = () => {
+  const defaultSrc = (state.tab === 'jobs' || state.tab === 'backlog') ? state.tab : 'ops';
+  document.getElementById('newSource').value = defaultSrc;
+  renderNewTicketFields();
+  document.getElementById('newModal').classList.add('open');
+};
+document.getElementById('newSource').onchange = renderNewTicketFields;
+document.getElementById('cancelNew').onclick = () => document.getElementById('newModal').classList.remove('open');
+document.getElementById('submitNew').onclick = createTicket;
+document.getElementById('closeDrawer').onclick = closeDrawer;
+document.getElementById('drawerCancelBtn').onclick = closeDrawer;
+document.getElementById('drawerBg').onclick = e => { if (e.target.id === 'drawerBg') closeDrawer(); };
+document.getElementById('drawerSaveBtn').onclick = async () => {
+  if (!activeCard) return;
+  const item = activeCard;
+  const fields = collectDrawerFields();
+  closeDrawer();
+  await updateCard(item, fields);
+};
+document.getElementById('drawerDoneBtn').onclick = async () => {
+  if (!activeCard) return;
+  const item = activeCard;
+  const fields = collectDrawerFields();
+  fields[getStatusKey(item)] = targetStatusForDrop(item._source, 'submitted');
+  closeDrawer();
+  await updateCard(item, fields);
+};
+document.getElementById('drawerCloseBtn').onclick = async () => {
+  if (!activeCard) return;
+  const item = activeCard;
+  const fields = collectDrawerFields();
+  fields[getStatusKey(item)] = 'Closed';
+  closeDrawer();
+  await updateCard(item, fields);
+};
+document.getElementById('tabs').addEventListener('click', e => {
+  if (!e.target.dataset.tab) return;
+  document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+  e.target.classList.add('active');
+  state.tab = e.target.dataset.tab;
+  render();
+});
+document.getElementById('searchInput').addEventListener('input', e => { state.search = e.target.value; render(); });
+document.getElementById('priorityFilter').addEventListener('change', e => { state.priority = e.target.value; render(); });
+document.getElementById('sortSelect').addEventListener('change', e => { state.sort = e.target.value; render(); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') {
+    closeDrawer();
+    document.getElementById('newModal').classList.remove('open');
+    document.getElementById('configModal').classList.remove('open');
+  }
+});
+
+fetchLive();
+</script>
 </body>
 </html>
